@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./lib/supabase";
+import { getSupabase } from "./lib/supabase";
 import Sidebar from "./components/Sidebar";
 import KBList from "./components/KBList";
 import KBEditor from "./components/KBEditor";
@@ -24,7 +24,9 @@ export default function Home() {
   // ─── Fetch entries ───
   const fetchEntries = useCallback(async () => {
     try {
-      const { data, error } = await supabase
+      const db = getSupabase();
+      if (!db) { setLoading(false); return; }
+      const { data, error } = await db
         .from("kb_entries")
         .select("*")
         .order("created_at", { ascending: false });
@@ -65,7 +67,7 @@ export default function Home() {
     try {
       if (entry.id) {
         // Update
-        const { error } = await supabase
+        const { error } = await getSupabase()
           .from("kb_entries")
           .update({
             name: entry.name,
@@ -79,7 +81,7 @@ export default function Home() {
         showToast("Entry updated", "success");
       } else {
         // Insert
-        const { error } = await supabase.from("kb_entries").insert({
+        const { error } = await getSupabase().from("kb_entries").insert({
           name: entry.name,
           content: entry.content,
           category: entry.category || "general",
@@ -99,7 +101,7 @@ export default function Home() {
   async function deleteEntry(id) {
     if (!confirm("Delete this entry?")) return;
     try {
-      const { error } = await supabase.from("kb_entries").delete().eq("id", id);
+      const { error } = await getSupabase().from("kb_entries").delete().eq("id", id);
       if (error) throw error;
       showToast("Entry deleted", "success");
       if (selectedId === id) { setSelectedId(null); setEditing(null); }
